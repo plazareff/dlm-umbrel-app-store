@@ -1,0 +1,94 @@
+name: Update Tiiny Control Panel
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-tiiny-control-panel
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Find the latest stable release and image digest
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(curl -fsSL -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/0xStian/tiiny-control-panel/releases/latest |
+            jq -er '.tag_name | select(startswith("v"))')"
+          version="${tag#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          digest="$(docker buildx imagetools inspect \
+            "ghcr.io/0xstian/tiiny-control-panel:${version}" |
+            awk '$1 == "Digest:" { print $2; exit }')"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Update the pinned app version and image
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+          DIGEST: ${{ steps.upstream.outputs.digest }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          digest = os.environ["DIGEST"]
+          compose = Path("dlm-app-store-tiiny-control-panel/docker-compose.yml")
+          manifest = Path("dlm-app-store-tiiny-control-panel/umbrel-app.yml")
+
+          compose_text = compose.read_text()
+          compose_text, image_count = re.subn(
+              r"(?m)^    image: ghcr\.io/0xstian/tiiny-control-panel:[^\s@]+@sha256:[0-9a-f]{64}$",
+              f"    image: ghcr.io/0xstian/tiiny-control-panel:{version}@{digest}",
+              compose_text,
+          )
+          if image_count != 1:
+              raise SystemExit(f"expected one Tiiny image line, found {image_count}")
+          compose.write_text(compose_text)
+
+          manifest_text = manifest.read_text()
+          manifest_text, version_count = re.subn(
+              r'(?m)^version: "[^"]+"$',
+              f'version: "{version}"',
+              manifest_text,
+          )
+          if version_count != 1:
+              raise SystemExit(f"expected one app version line, found {version_count}")
+          manifest.write_text(manifest_text)
+          PY
+          git diff --check
+
+      - name: Commit the update
+        run: |
+          if git diff --quiet -- \
+            dlm-app-store-tiiny-control-panel/docker-compose.yml \
+            dlm-app-store-tiiny-control-panel/umbrel-app.yml; then
+            echo "Tiiny Control Panel is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            dlm-app-store-tiiny-control-panel/docker-compose.yml \
+            dlm-app-store-tiiny-control-panel/umbrel-app.yml
+          git commit -m "[tiiny-control-app] Update to ${{ steps.upstream.outputs.version }}"
+          git push origin "HEAD:${DEFAULT_BRANCH}"
