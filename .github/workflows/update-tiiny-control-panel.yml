@@ -33,9 +33,9 @@ jobs:
             jq -er '.tag_name | select(startswith("v"))')"
           version="${tag#v}"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          digest="$(docker buildx imagetools inspect \
-            "ghcr.io/0xstian/tiiny-control-panel:${version}" |
-            awk '$1 == "Digest:" { print $2; exit }')"
+          inspect_output="$(docker buildx imagetools inspect \
+            "ghcr.io/0xstian/tiiny-control-panel:${version}")"
+          digest="$(awk '$1 == "Digest:" { print $2; exit }' <<<"$inspect_output")"
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
