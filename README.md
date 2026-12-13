@@ -39,3 +39,7 @@ Tiiny Control Panel app's **Settings → Advanced → Environment variables** an
 add `TIINY_UI_ALLOW_COMMANDS` with the value `1`, then restart the app. The
 panel still asks before every command, file change, and file it opens. The
 agent can access only files visible inside the app container.
+
+Use Umbrel's **Apply changes** or **Apply and restart** after changing the
+variable; a plain container restart does not recreate it with new command
+settings.

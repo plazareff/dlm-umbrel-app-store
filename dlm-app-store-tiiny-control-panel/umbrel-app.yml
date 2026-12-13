@@ -30,3 +30,9 @@ submitter: Tiiny Control Panel contributors
 submission: https://github.com/plazareff/dlm-umbrel-app-store
 storage:
   dataRoot: data
+environment:
+  - name: TIINY_UI_ALLOW_COMMANDS
+    services:
+      - server
+    default: "0"
+    note: Set to 1 to let the agent run commands and access files inside the container.
