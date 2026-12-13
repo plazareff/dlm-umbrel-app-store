@@ -12,5 +12,15 @@ services:
       TIINY_UI_PORT: "8765"
       TIINY_UI_GATEWAY_PORT: "8766"
       TIINY_UI_TLS: "off"
+      # Set TIINY_UI_ALLOW_COMMANDS=1 in Umbrel's app environment settings to enable
+      # commands and file access for the agent. It remains off by default.
+      TIINY_UI_ALLOW_COMMANDS: "0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        case "$${TIINY_UI_ALLOW_COMMANDS:-0}" in
+        1|true|yes|on) exec /app/bin/tiiny-panel --allow-commands ;;
+        *) exec /app/bin/tiiny-panel ;;
+        esac
     volumes:
       - ${APP_DATA_DIR}/data:/data

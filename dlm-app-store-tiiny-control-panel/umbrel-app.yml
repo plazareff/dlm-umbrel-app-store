@@ -12,7 +12,9 @@ description: >-
   data files using umbrelOS 2.x Files (in Applications->dlm-app-store-tiiny-control-panel->data->setup-code.txt), then enter it in the panel.
 
 
-  The panel requires a Tiiny device reachable from your Umbrel network.
+  The panel requires a Tiiny device reachable from your Umbrel network. Agent
+  commands and file access are off by default; enable them with the
+  TIINY_UI_ALLOW_COMMANDS=1 environment variable in the app's advanced settings.
 releaseNotes: ""
 developer: Tiiny
 website: https://dev.tiiny.ai/

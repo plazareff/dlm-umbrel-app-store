@@ -31,3 +31,11 @@ Devices** inside Tiiny Control Panel; they don't need the setup code again.
 Keep the code private and only use it on a trusted device. It grants the first
 browser full access to the panel. The code is stored in the app's persistent
 data, so it remains available if you close the page before completing setup.
+
+## Agent commands and file access
+
+Agent commands and file access are off by default. To enable them, open the
+Tiiny Control Panel app's **Settings → Advanced → Environment variables** and
+add `TIINY_UI_ALLOW_COMMANDS` with the value `1`, then restart the app. The
+panel still asks before every command, file change, and file it opens. The
+agent can access only files visible inside the app container.
