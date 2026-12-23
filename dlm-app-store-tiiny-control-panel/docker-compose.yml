@@ -5,7 +5,7 @@ services:
       APP_PORT: 8765
 
   server:
-    image: ghcr.io/0xstian/tiiny-control-panel:1.5.1@sha256:45c4c46fb17ad20e7a95e637f407dc9e1d865dd53d4980914111335b5ef5d220
+    image: ghcr.io/0xstian/tiiny-control-panel:1.6.0@sha256:4966b21a79705dd3da5222804e4d85542efc9fb0cb66bee90526ba125b192fe2
     restart: on-failure
     init: true
     environment:
